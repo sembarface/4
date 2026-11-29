@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from rdflib import Graph
 from rdflib.namespace import RDF
 
+from offers import find_alternatives
 from scoring import EMPLOYMENT, GROUPS, POINTS, POLICY, SWRL, evaluate, parse_fields, read_profiles, score_graph, signed
 
 ROOT = Path(__file__).resolve().parent
@@ -31,6 +32,7 @@ def profiles(app):
 
 @asynccontextmanager
 async def lifespan(app):
+    # При старте читаем исходные анкеты и подключаем хранилище новых.
     path = Path(os.environ.get('CREDIT_ONTOLOGY_PATH', ROOT.parent / 'credit_ontology.owl'))
     app.state.ontology = Graph().parse(path, format='xml')
     if (None, RDF.type, SWRL.Imp) not in app.state.ontology:
@@ -73,9 +75,12 @@ def index(request: Request, profile: str | None = None):
     all_profiles = profiles(request.app)
     selected = all_profiles.get(profile) if profile else next(iter(all_profiles.values()), None)
     result = evaluate(selected['data'], selected['jobs']) if selected else None
+    alternatives, alternative_note = [], None
+    if selected:
+        alternatives, alternative_note = find_alternatives(selected['data'], selected['jobs'], result)
     return templates.TemplateResponse(request=request, name='index.html', context={
         'profiles': all_profiles.values(), 'selected': selected, 'result': result, 'groups': GROUPS,
-        'points': POINTS, 'policy': POLICY,
+        'points': POINTS, 'policy': POLICY, 'alternatives': alternatives, 'alternative_note': alternative_note,
     }, status_code=404 if profile and not selected else 200)
 
 
@@ -92,6 +97,7 @@ def render_form(request, values=None, errors=()):
 
 @app.post('/borrowers/new', response_class=HTMLResponse)
 async def create_borrower(request: Request):
+    # Сохраняем только прошедшую проверку анкету и открываем ее оценку.
     async with request.form(max_fields=50, max_files=0) as submitted:
         form = dict(submitted)
     data, errors = parse_fields(form)

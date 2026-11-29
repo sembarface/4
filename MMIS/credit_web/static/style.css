@@ -98,4 +98,8 @@ dd { font-weight: 660; font-variant-numeric: tabular-nums; }
 .form-actions { display: flex; gap: 18px; align-items: center; justify-content: flex-end; }
 .form-actions button { width: auto; padding-inline: 16px; }
 .form-actions a { color: #193653; }
+.offer-list { display: grid; gap: 12px; }
+.offer { border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.offer .fields-list { padding: 10px 0 0; }
+.offer-note { color: var(--muted); margin-bottom: 0; font-size: .875rem; }
 @media (max-width: 600px) { .form-group { grid-template-columns: minmax(0, 1fr); } }

@@ -1,6 +1,15 @@
 {
-  "version": "score-v2",
+  "version": "score-v3",
   "annualRate": "0.24",
   "approvalThreshold": 25,
-  "criticalAdjustment": -35
+  "criticalAdjustment": -60,
+  "maxDti": "0.50",
+  "offerMaxDti": "0.40",
+  "additionalIncomeShare": "0.50",
+  "minimumReserve": 15000,
+  "reservePerDependent": 5000,
+  "minLoanAmount": 50000,
+  "maxLoanAmount": 2000000,
+  "offerAmountStep": 5000,
+  "loanTerms": [12, 24, 36, 48, 60]
 }

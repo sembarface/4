@@ -25,6 +25,7 @@ EMPLOYMENT = {'SalariedEmployment': 'Работа по найму', 'IndividualE
 REGULARITY = ('регулярные платежи', 'с просрочками', 'нет предыдущих выплат')
 VOLATILITY = ('небольшие колебания', 'существенные колебания')
 PERIODICITY = ('ежемесячно', 'нерегулярно в течение месяца')
+MAX_TERM_MONTHS = 360
 
 PROFILE_CHECKS = (
     ('maritalStatus', 'householdBudgetConfirmed', 'Бюджет домохозяйства подтвержден'),
@@ -81,6 +82,7 @@ DECISIONS = {'GrantCredit': 'Выдать кредит', 'DoNotGrantCredit': 'Н
 FIELDS = tuple(field for _, fields in GROUPS.values() for field in fields)
 
 
+# Форма передает строки. Преобразуем их в числа, флаги и текст анкеты.
 def parse_fields(form):
     data, errors = {}, []
     for f in FIELDS:
@@ -117,8 +119,8 @@ def parse_fields(form):
         except (InvalidOperation, ValueError, KeyError):
             errors.append(f'Проверьте значение в поле «{f.label}».')
     if not errors:
-        if not 1 <= data['termMonths'] <= 360 or Decimal(data['requestedAmount']) <= 0:
-            errors.append('Укажите положительную сумму кредита и срок от 1 до 360 месяцев.')
+        if not 1 <= data['termMonths'] <= MAX_TERM_MONTHS or Decimal(data['requestedAmount']) <= 0:
+            errors.append(f'Укажите положительную сумму кредита и срок от 1 до {MAX_TERM_MONTHS} месяцев.')
         if data['ageYears'] is not None and not 0 < data['ageYears'] <= 120:
             errors.append('Возраст должен быть от 1 до 120 лет.')
         if data['bureauScore'] is not None and data['bureauScore'] > 1000:
@@ -155,25 +157,61 @@ def personal_contributions(data):
     return result
 
 
+# Финансовые показатели заявки используются в скоринге и подборе условий.
+def financial_metrics(data):
+    official = Decimal(data['officialMonthlyIncome'])
+    extra = Decimal(data['additionalMonthlyIncome'])
+    income = official + extra
+    existing = Decimal(data['monthlyDebtPayments'])
+    expenses = sum((Decimal(data[f.key]) for f in GROUPS['Expenses'][1] if f.kind == 'money'), Decimal(0))
+    annual_rate = Decimal(POLICY['annualRate'])
+    months = data['termMonths']
+    principal = Decimal(data['requestedAmount'])
+    with localcontext() as ctx:
+        ctx.prec = 40
+        monthly_rate = annual_rate / 12
+        if monthly_rate:
+            factor = (1 + monthly_rate) ** months
+            payment = principal * monthly_rate * factor / (factor - 1)
+        else:
+            payment = principal / months
+        payment = payment.quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+    total_debt_payments = existing + payment
+    return {
+        'income': income,
+        'existing': existing,
+        'expenses': expenses,
+        'rate': annual_rate,
+        'payment': payment,
+        'current_dti': existing / income if income else None,
+        'projected_dti': total_debt_payments / income if income else None,
+        'budget': income - expenses - total_debt_payments,
+    }
+
+
+def dependent_reserve(data):
+    return Decimal('.02') * min(data['dependentCount'], 3)
+
+
+def payment_limits(data, finance, max_dti):
+    """Допустимый платеж с учетом дохода, имеющихся долгов и резерва."""
+    income = Decimal(data['officialMonthlyIncome'])
+    if data['additionalIncomeSource']:
+        income += Decimal(data['additionalMonthlyIncome']) * Decimal(POLICY['additionalIncomeShare'])
+    reserve = Decimal(POLICY['minimumReserve'] + POLICY['reservePerDependent'] * data['dependentCount'])
+    debt_limit = income * max_dti - finance['existing']
+    budget_limit = income - finance['expenses'] - finance['existing'] - reserve
+    return income, reserve, min(debt_limit, budget_limit)
+
+
+# Шесть групп вкладов и поправка дают итоговый балл относительно порога.
 def evaluate(data, jobs):
     def number(key):
         return Decimal(data[key])
 
     official, extra = number('officialMonthlyIncome'), number('additionalMonthlyIncome')
-    income = official + extra
-    existing = number('monthlyDebtPayments')
-    expenses = sum((number(f.key) for f in GROUPS['Expenses'][1] if f.kind == 'money'), Decimal(0))
-    rate = Decimal(POLICY['annualRate'])
-    with localcontext() as ctx:
-        ctx.prec = 40
-        months = data['termMonths']
-        principal = number('requestedAmount')
-        monthly_rate = rate / 12
-        factor = (1 + monthly_rate) ** months
-        payment = (principal * monthly_rate * factor / (factor - 1) if monthly_rate else principal / months).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
-    current_dti = existing / income if income else None
-    projected = (existing + payment) / income if income else None
-    budget = income - expenses - existing - payment
+    finance = financial_metrics(data)
+    income, budget, projected = finance['income'], finance['budget'], finance['projected_dti']
     reserve = budget / income if income else None
     dti_points = -10
     if projected is not None:
@@ -181,7 +219,7 @@ def evaluate(data, jobs):
             if projected <= Decimal(threshold):
                 dti_points = contribution
                 break
-    buffer = Decimal('.02') * min(data['dependentCount'], 3)
+    buffer = dependent_reserve(data)
     budget_points = -9
     if reserve is not None:
         for threshold, contribution in (('.25', 9), ('.15', 5), ('.10', 1)):
@@ -194,7 +232,7 @@ def evaluate(data, jobs):
     current = max((job['currentWorkExperienceMonths'] for job in jobs if job['employmentType'] in EMPLOYMENT), default=0)
     count, history_months = data['previousLoanCount'], data['creditHistoryMonths']
     overdue, bki = data['overdueCount'], data['bureauScore']
-    monthly_burden = expenses + existing + payment
+    monthly_burden = income - budget
     coverage = number('accountBalance') / monthly_burden if monthly_burden else 0
     debt_ratio = number('outstandingDebt') / (income * 12) if income else None
     savings_points = -4
@@ -225,21 +263,31 @@ def evaluate(data, jobs):
             ('Остаток долга относительно годового дохода', debt_points)],
     }
     reasons = []
-    if income == 0:
-        reasons.append('Нет положительного месячного дохода.')
-    if projected is not None and projected > Decimal('.60'):
-        reasons.append('Долговая нагрузка с новым кредитом превышает 60% дохода.')
-    if budget < 0:
-        reasons.append('Расходы и платежи превышают месячный доход.')
+    max_dti = Decimal(POLICY['maxDti'])
+    repayment_income, minimum_reserve, _ = payment_limits(data, finance, max_dti)
+    if repayment_income <= 0:
+        reasons.append('Для проверки платежеспособности нужен положительный расчетный доход.')
+    else:
+        debt_payments = finance['existing'] + finance['payment']
+        if debt_payments > repayment_income * max_dti:
+            reasons.append(f'Все платежи по долгам превышают {max_dti * 100:.0f}% расчетного дохода.')
+        if repayment_income - finance['expenses'] - debt_payments < minimum_reserve:
+            reasons.append('После расходов и всех платежей не остается требуемого резерва.')
+    if not POLICY['minLoanAmount'] <= number('requestedAmount') <= POLICY['maxLoanAmount']:
+        reasons.append('Запрашиваемая сумма вне диапазона кредитного продукта.')
+    terms = POLICY['loanTerms']
+    if not terms[0] <= data['termMonths'] <= terms[-1]:
+        reasons.append('Запрашиваемый срок вне диапазона кредитного продукта.')
     penalty = POLICY['criticalAdjustment'] if reasons else 0
     points = {group: sum(item[1] for item in items) for group, items in detail.items()}
     score = sum(points.values()) + penalty
     decision = 'GrantCredit' if score >= POLICY['approvalThreshold'] else 'DoNotGrantCredit'
-    return dict(income=income, rate=rate, payment=payment, current_dti=current_dti, projected_dti=projected,
-                existing=existing, expenses=expenses, budget=budget, points=points, detail=detail, reasons=reasons,
+    return dict(**finance, points=points, detail=detail, reasons=reasons, repayment_income=repayment_income,
+                minimum_reserve=minimum_reserve,
                 penalty=penalty, score=score, decision=decision, label=DECISIONS[decision])
 
 
+# SPARQL находит оценки и анкеты. Связи OWL ведут к доходам, долгам и расходам.
 def read_profiles(graph):
     profiles = {}
     for row in graph.query('''
@@ -304,6 +352,7 @@ def add_profile(graph, profile):
     return nodes['Assessment']
 
 
+# При выгрузке записываем вклады и итоги в копию графа со встроенными правилами.
 def score_graph(graph, profiles, *, with_results):
     graph.bind('credit', C)
     assessment = C.CreditworthinessAssessment
@@ -329,6 +378,8 @@ def score_graph(graph, profiles, *, with_results):
         'creditScore': ('Итоговый балл', XSD.double), 'approvalThreshold': ('Порог выдачи', XSD.double),
         'proposedMonthlyPayment': ('Новый месячный платеж', XSD.decimal), 'projectedDtiRatio': ('Прогнозная долговая нагрузка', XSD.decimal),
         'budgetAfterLoan': ('Остаток бюджета', XSD.decimal), 'monthlyExpenseTotal': ('Сумма недолговых расходов', XSD.decimal),
+        'repaymentIncome': ('Доход для проверки платежа', XSD.decimal),
+        'minimumBudgetReserve': ('Минимальный остаток бюджета после платежей', XSD.decimal),
         'scenarioAnnualRate': ('Годовая ставка', XSD.decimal), 'policyVersion': ('Версия оценки', XSD.string),
         'hasScoreReason': ('Обоснование оценки', XSD.string),
     }
@@ -355,6 +406,7 @@ def score_graph(graph, profiles, *, with_results):
         result = evaluate(profile['data'], profile['jobs'])
         values = {**result['points'], 'riskAdjustment': result['penalty'], 'approvalThreshold': POLICY['approvalThreshold'],
                   'proposedMonthlyPayment': result['payment'], 'budgetAfterLoan': result['budget'], 'monthlyExpenseTotal': result['expenses'],
+                  'repaymentIncome': result['repayment_income'], 'minimumBudgetReserve': result['minimum_reserve'],
                   'scenarioAnnualRate': result['rate'], 'policyVersion': POLICY['version']}
         if result['projected_dti'] is not None:
             values['projectedDtiRatio'] = result['projected_dti'].quantize(Decimal('.000001'), rounding=ROUND_HALF_UP)

@@ -1,0 +1,23 @@
+<section class="panel alternatives" aria-labelledby="alternatives-title">
+    <h2 id="alternatives-title">Другие условия кредита</h2>
+    {% if alternatives %}
+    <p>Эти варианты с меньшим платежом прошли проверку при расчетном доходе {{ result.repayment_income | money }} в месяц. После расходов и платежей должно оставаться не менее {{ result.minimum_reserve | money }}.</p>
+    <div class="offer-list">
+        {% for offer in alternatives %}
+        <article class="offer">
+            <h3>{{ offer.amount | money }} на {{ offer.months }} мес.</h3>
+            <dl class="fields-list">
+                <div><dt>Платеж в месяц</dt><dd>{{ offer.payment | money }}</dd></div>
+                <div><dt>Нагрузка к расчетному доходу</dt><dd>{{ offer.dti | percent }}</dd></div>
+                <div><dt>Остаток от расчетного дохода</dt><dd>{{ offer.budget | money }}</dd></div>
+                <div><dt>Сумма платежей за весь срок</dt><dd>{{ offer.total | money }}</dd></div>
+                <div><dt>Итоговый балл</dt><dd>{{ offer.score | signed }}</dd></div>
+            </dl>
+        </article>
+        {% endfor %}
+    </div>
+    <p class="offer-note">По исходной заявке платеж составлял бы {{ result.payment | money }} в месяц, сумма платежей за весь срок — {{ (result.payment * selected.data.termMonths) | money }}.</p>
+    {% else %}
+    <p>{{ alternative_note }}</p>
+    {% endif %}
+</section>

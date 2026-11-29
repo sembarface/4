@@ -26,6 +26,9 @@
                 <h2 id="decision-title">{{ result.label }}</h2>
                 <p>{{ selected.name }} · Порог выдачи {{ policy.approvalThreshold }} баллов</p>
             </section>
+            {% if result.decision == 'DoNotGrantCredit' %}
+                {% include 'alternatives.html' %}
+            {% endif %}
             <section class="panel reasons">
                 <h2>Из чего сложился балл</h2>
                 <p>Стартовая оценка: 0 баллов.</p>
@@ -45,6 +48,7 @@
                 <h2>Показатели заявки</h2>
                 <dl>
                     <div><dt>Совокупный доход в месяц</dt><dd>{{ result.income | money }}</dd></div>
+                    <div><dt>Доход для проверки платежа</dt><dd>{{ result.repayment_income | money }}</dd></div>
                     <div><dt>Расходы в месяц</dt><dd>{{ result.expenses | money }}</dd></div>
                     <div><dt>Платеж по новому кредиту</dt><dd>{{ result.payment | money }}</dd></div>
                     <div><dt>Текущая долговая нагрузка</dt><dd>{{ result.current_dti | percent }}</dd></div>
