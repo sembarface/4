@@ -1,5 +1,6 @@
 from math import isqrt
 from rabin_miller import rabin_miller
+from math import isqrt, sqrt
 
 
 def next_prime(n):
@@ -125,6 +126,13 @@ def point_order(P, N, a, p):
 def format_point(P):
     return "E" if P is None else str(P)
 
+def hasse_theorem(N, p):
+    left = p + 1 - 2 * sqrt(p)
+    right = p + 1 + 2 * sqrt(p)
+
+    print(f"Границы Хассе: {left:.2f} <= {N} <= {right:.2f}")
+    print(f"Теорема Хассе выполняется: {left <= N <= right}")
+
 
 alphabet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
 initials = "ХВГ"
@@ -146,6 +154,16 @@ Q = multiply_point(151, P, a, p, show=True)
 
 N = curve_order(a, b, p)
 print(f"\nПорядок кривой: {N}")
+
+N = curve_order(a, b, p)
+print(f"\nПорядок кривой: {N}")
+
+hasse_theorem(N, p)
+
+print("\nВычисление порядка точки:")
+order = point_order(P, N, a, p)
+
+print(f"\nПорядок точки P: {order}")
 
 print("\nВычисление порядка точки:")
 order = point_order(P, N, a, p)
