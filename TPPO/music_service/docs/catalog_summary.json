@@ -1,0 +1,12 @@
+{
+  "provider": "Apple iTunes Store public genre charts",
+  "storefront": "US",
+  "retrieved_at": "2026-12-05T15:20:35.934852+00:00",
+  "genre_count": 525,
+  "populated_genres": 446,
+  "empty_genres": 79,
+  "genre_track_records": 31319,
+  "unique_source_track_ids": 30294,
+  "failed_feeds": 0,
+  "audio_downloaded": false
+}

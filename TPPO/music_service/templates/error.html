@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}Ошибка {{ code }}{% endblock %}{% block content %}<section class="card empty"><span class="eyebrow">{{ code }}</span><h1>{{ message }}</h1><a class="button primary" href="{{ '/' if user else '/login' }}">{{ 'На главную' if user else 'Войти в сервис' }}</a></section>{% endblock %}

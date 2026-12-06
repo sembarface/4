@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="2.785" timestamp="2026-12-05T18:47:25.671002+03:00" hostname="LEGION"><testcase classname="music_service.tests.test_update" name="test_updater_keeps_journal_and_creates_backup" time="2.755" /></testsuite></testsuites>

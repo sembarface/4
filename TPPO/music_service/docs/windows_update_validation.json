@@ -1,0 +1,27 @@
+{
+  "users_unchanged": true,
+  "requests_unchanged": true,
+  "selection_items_unchanged": true,
+  "historical_tracks_unchanged": true,
+  "integrity_check": "ok",
+  "foreign_key_check": [],
+  "counts": {
+    "users": 3,
+    "genres": 528,
+    "tracks": 31339,
+    "requests": 5,
+    "selection_items": 40
+  },
+  "credentials.json_unchanged": true,
+  "session.key_unchanged": true,
+  "backup_before_update": "C:\\Users\\LEGION_PRO\\Documents\\codi\\music_service_backup_20261205_184415_888648.zip",
+  "tests_passed": 19,
+  "browser_checks": {
+    "data": "isolated copy",
+    "login": true,
+    "selection_with_10_links": true,
+    "reload_preserves_selection": true,
+    "employee_report": true
+  },
+  "updater_windows_fix": "SQLite connections explicitly closed; test handles Windows newlines and UTF-8."
+}

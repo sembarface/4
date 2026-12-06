@@ -1,0 +1,4 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Подбор музыки{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}"></head>
+<body><header><a class="brand" href="/">♫ <span>Музыка по заявке</span></a><nav>{% if user %}{% if user.role == 'user' %}<a href="/">Новая подборка</a><a href="/requests">Мои заявки</a>{% else %}<a href="/report">Дневной отчёт</a>{% endif %}<span class="account">{{ user.user_code }}</span><form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-button">Выйти</button></form>{% endif %}</nav></header>
+<main>{% block content %}{% endblock %}</main><footer>Сервис подбора музыкальных композиций по жанру · <a href="https://www.apple.com/itunes/" target="_blank" rel="noopener noreferrer">Каталог Apple iTunes Store</a></footer></body></html>

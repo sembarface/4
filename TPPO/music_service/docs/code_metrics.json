@@ -1,0 +1,82 @@
+{
+  "modules": 9,
+  "classes": 4,
+  "variables": 191,
+  "statements": 265,
+  "max_nesting": 2,
+  "inheritance_depth": 0,
+  "by_module": [
+    {
+      "module": "app/__init__.py",
+      "classes": 0,
+      "functions": 0,
+      "variables": 0,
+      "statements": 0,
+      "max_nesting": 0
+    },
+    {
+      "module": "app/catalog.py",
+      "classes": 0,
+      "functions": 4,
+      "variables": 15,
+      "statements": 29,
+      "max_nesting": 2
+    },
+    {
+      "module": "app/config.py",
+      "classes": 0,
+      "functions": 1,
+      "variables": 3,
+      "statements": 9,
+      "max_nesting": 1
+    },
+    {
+      "module": "app/main.py",
+      "classes": 0,
+      "functions": 19,
+      "variables": 51,
+      "statements": 79,
+      "max_nesting": 1
+    },
+    {
+      "module": "app/models.py",
+      "classes": 2,
+      "functions": 0,
+      "variables": 0,
+      "statements": 0,
+      "max_nesting": 0
+    },
+    {
+      "module": "app/repository.py",
+      "classes": 1,
+      "functions": 15,
+      "variables": 82,
+      "statements": 84,
+      "max_nesting": 1
+    },
+    {
+      "module": "app/security.py",
+      "classes": 0,
+      "functions": 5,
+      "variables": 17,
+      "statements": 18,
+      "max_nesting": 1
+    },
+    {
+      "module": "app/seed.py",
+      "classes": 0,
+      "functions": 1,
+      "variables": 7,
+      "statements": 19,
+      "max_nesting": 1
+    },
+    {
+      "module": "app/service.py",
+      "classes": 1,
+      "functions": 4,
+      "variables": 16,
+      "statements": 27,
+      "max_nesting": 2
+    }
+  ]
+}

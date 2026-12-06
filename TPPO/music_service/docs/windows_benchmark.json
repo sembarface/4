@@ -1,0 +1,14 @@
+{
+  "tracks": 31319,
+  "initial_requests": 1000,
+  "samples_each": 50,
+  "selection_ms": {
+    "median": 37.476,
+    "maximum": 122.934
+  },
+  "report_ms": {
+    "median": 2.209,
+    "maximum": 2.93
+  },
+  "scope": "Uvicorn + HTTP/TCP loopback; HTML и перенаправление включены; отрисовка браузера исключена"
+}
